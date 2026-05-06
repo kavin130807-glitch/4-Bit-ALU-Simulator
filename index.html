@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4-Bit ALU Simulator</title>
+    <style>
+        /* ============================================
+           CSS VARIABLES & RESET
+        ============================================ */
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --bg-card-hover: #1f2d4e;
+            --accent-primary: #00d4ff;
+            --accent-secondary: #7b2fff;
+            --accent-success: #00ff88;
+            --accent-warning: #ffaa00;
+            --accent-danger: #ff4466;
+            --accent-add: #00d4ff;
+            --accent-sub: #ff6b6b;
+            --accent-and: #a8ff78;
+            --accent-or: #ffaa00;
+            --text-primary: #e0e0ff;
+            --text-secondary: #8892b0;
+            --text-muted: #4a5568;
+            --border-color: #2d3748;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --shadow-glow: 0 0 20px rgba(0, 212, 255, 0.3);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --border-radius: 12px;
+            --border-radius-sm: 8px;
+            --border-radius-lg: 20px;
+        }
+
+        .light-mode {
+            --bg-primary: #f0f4ff;
+            --bg-secondary: #e8eeff;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8f9ff;
+            --accent-primary: #0066cc;
+            --accent-secondary: #6600cc;
+            --accent-success: #00aa55;
+            --accent-warning: #cc7700;
+            --accent-danger: #cc2244;
+            --text-primary: #1a1a2e;
+            --text-secondary: #4a5568;
+            --text-muted: #8892b0;
+            --border-color: #cbd5e0;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --shadow-glow: 0 0 20px rgba(0, 102, 204, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: var(--transition);
+            overflow-x: hidden;
+        }
+
+        /* ============================================
+           BACKGROUND ANIMATION
+        ============================================ */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 10% 20%, rgba(123, 47, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 90% 80%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 255, 136, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ============================================
+           HEADER
+        ============================================ */
+        .header {
+            position: relative;
+            z-index: 10;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: var(--border-radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .header-title {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .theme-toggle {
+            width: 48px;
+            height: 26px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 13px;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+        }
+
+        .theme-toggle::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            transition: var(--transition);
+        }
+
+        .light-mode .theme-toggle::after {
+            left: 25px;
+            background: var(--accent-warning);
+        }
+
+        .theme-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .reset-btn {
+            padding: 8px 18px;
+            background: var(--accent-danger);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(255, 68, 102, 0.4);
+        }
+
+        /* ============================================
+           MAIN CONTAINER
+        ============================================ */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* ============================================
+           GRID LAYOUT
+        ============================================ */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* ============================================
+           CARDS
+        ============================================ */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+        }
+
+        .card:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow), var(--shadow-glow);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--accent-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ============================================
+           INPUT SECTION
+        ============================================ */
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .input-label-text {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .decimal-badge {
+            font-size: 12px;
+            padding: 4px 10px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px;
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        /* Toggle Switches for bits */
+        .bit-switches {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .bit-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bit-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .bit-switch {
+            width: 52px;
+            height: 28px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+        }
+
+        .bit-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            transition: var(--transition);
+        }
+
+        .bit-switch.active {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: var(--accent-primary);
+        }
+
+        .bit-switch.active::after {
+            left: 27px;
+            background: var(--accent-primary);
+            box-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+        }
+
+        .bit-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            width: 52px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            transition: var(--transition);
+        }
+
+        .bit-value.active {
+            color: var(--accent-primary);
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        /* Text input for binary */
+        .binary-text-input {
+            width: 100%;
+            padding: 10px 16px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-primary);
+            font-size: 20px;
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            letter-spacing: 8px;
+            text-align: center;
+            transition: var(--transition);
+            outline: none;
+        }
+
+        .binary-text-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15);
+        }
+
+        .binary-text-input.error {
+            border-color: var(--accent-danger);
+            box-shadow: 0 0 0 3px rgba(255, 68, 102, 0.15);
+        }
+
+        .input-mode-toggle {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 7px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .mode-btn.active {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        /* ============================================
+           CONTROL SECTION
+        ============================================ */
+        .operation-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .op-btn {
+            padding: 14px 12px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: var(--transition);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .op-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: currentColor;
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .op-btn:hover::before {
+            opacity: 0.05;
+        }
+
+        .op-code {
+            display: block;
+            font-size: 20px;
+            font-weight: 800;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 4px;
+        }
+
+        .op-name {
+            display: block;
+            font-size: 12px;
+        }
+
+        .op-btn.active-add {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: var(--accent-add);
+            color: var(--accent-add);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+        }
+
+        .op-btn.active-sub {
+            background: rgba(255, 107, 107, 0.1);
+            border-color: var(--accent-sub);
+            color: var(--accent-sub);
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.2);
+        }
+
+        .op-btn.active-and {
+            background: rgba(168, 255, 120, 0.1);
+            border-color: var(--accent-and);
+            color: var(--accent-and);
+            box-shadow: 0 0 15px rgba(168, 255, 120, 0.2);
+        }
+
+        .op-btn.active-or {
+            background: rgba(255, 170, 0, 0.1);
+            border-color: var(--accent-or);
+            color: var(--accent-or);
+            box-shadow: 0 0 15px rgba(255, 170, 0, 0.2);
+        }
+
+        .select-lines {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 16px;
+            padding: 12px;
+            background: var(--bg-primary);
+            border-radius: var(--border-radius-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .select-line {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .select-line-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .select-line-value {
+            font-size: 24px;
+            font-weight: 800;
+            font-family: 'Courier New', monospace;
+            color: var(--accent-primary);
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .select-sep {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* ============================================
+           OUTPUT SECTION
+        ============================================ */
+        .output-display {
+            text-align: center;
+            padding: 20px;
+            background: var(--bg-primary);
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+            margin-bottom: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .output-display::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, 
+                rgba(0, 212, 255, 0.03) 0%, 
+                rgba(123, 47, 255, 0.03) 100%);
+        }
+
+        .output-binary {
+            font-size: 48px;
+            font-weight: 800;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 8px;
+            margin-bottom: 8px;
+            transition: var(--transition);
+        }
+
+        .output-binary.result-add { color: var(--accent-add); }
+        .output-binary.result-sub { color: var(--accent-sub); }
+        .output-binary.result-and { color: var(--accent-and); }
+        .output-binary.result-or { color: var(--accent-or); }
+
+        .output-decimal {
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+
+        .output-decimal span {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .carry-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px;
+            background: var(--bg-primary);
+            border-radius: var(--border-radius-sm);
+            border: 1px solid var(--border-color);
+            margin-bottom: 16px;
+        }
+
+        .carry-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .carry-value {
+            font-size: 22px;
+            font-weight: 800;
+            font-family: 'Courier New', monospace;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            border: 2px solid var(--border-color);
+            background: var(--bg-card);
+            transition: var(--transition);
+        }
+
+        .carry-value.active {
+            border-color: var(--accent-warning);
+            color: var(--accent-warning);
+            box-shadow: 0 0 10px rgba(255, 170, 0, 0.3);
+        }
+
+        .io-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .io-item {
+            text-align: center;
+            padding: 10px;
+            background: var(--bg-primary);
+            border-radius: var(--border-radius-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .io-item-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .io-item-val {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            color: var(--text-primary);
+        }
+
+        /* ============================================
+           ALU BLOCK DIAGRAM
+        ============================================ */
+        .alu-diagram {
+            position: relative;
+            width: 100%;
+            min-height: 380px;
+        }
+
+        .alu-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ============================================
+           STEP EXPLANATION
+        ============================================ */
+        .steps-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .step-item {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            padding: 12px;
+            background: var(--bg-primary);
+            border-radius: var(--border-radius-sm);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .step-number {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 3px;
+        }
+
+        .step-detail {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .step-code {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: var(--bg-card);
+            padding: 6px 10px;
+            border-radius: 4px;
+            margin-top: 4px;
+            display: inline-block;
+            font-weight: 600;
+        }
+
+        /* ============================================
+           NOTIFICATION/TOAST
+        ============================================ */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 20px;
+            background: var(--accent-danger);
+            color: white;
+            border-radius: var(--border-radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 9999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: var(--transition);
+            box-shadow: 0 4px 20px rgba(255, 68, 102, 0.4);
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* ============================================
+           PULSE ANIMATION FOR ACTIVE ELEMENTS
+        ============================================ */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px currentColor; }
+            50% { box-shadow: 0 0 20px currentColor; }
+        }
+
+        .calculating {
+            animation: pulse 0.5s ease-in-out 3;
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN
+        ============================================ */
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .full-width {
+                grid-column: 1;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 12px;
+            }
+            .header {
+                padding: 12px 16px;
+            }
+            .header-title {
+                font-size: 16px;
+            }
+            .output-binary {
+                font-size: 32px;
+                letter-spacing: 4px;
+            }
+            .bit-switch {
+                width: 44px;
+            }
+            .bit-switch.active::after {
+                left: 21px;
+            }
+            .operation-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .io-summary {
+                grid-template-columns: 1fr;
+            }
+            .header-controls {
+                gap: 8px;
+            }
+            .theme-label {
+                display: none;
+            }
+            .reset-btn span:not(:first-child) {
+                display: none;
+            }
+        }
+
+        /* ============================================
+           UTILITY
+        ============================================ */
+        .divider {
+            height: 1px;
+            background: var(--border-color);
+            margin: 16px 0;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .tag-info {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--accent-primary);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .error-msg {
+            font-size: 12px;
+            color: var(--accent-danger);
+            margin-top: 4px;
+            display: none;
+        }
+
+        .error-msg.visible {
+            display: block;
+            animation: slideIn 0.2s ease-out;
+        }
+
+        /* SVG diagram styling */
+        .svg-box {
+            fill: var(--bg-card);
+            stroke: var(--border-color);
+            stroke-width: 1.5;
+            transition: all 0.3s ease;
+        }
+
+        .svg-box-active {
+            stroke-width: 2.5;
+        }
+
+        .svg-text {
+            fill: var(--text-secondary);
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 11px;
+        }
+
+        .svg-text-title {
+            fill: var(--text-primary);
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .svg-line {
+            stroke: var(--border-color);
+            stroke-width: 1.5;
+            fill: none;
+            transition: all 0.3s ease;
+        }
+
+        .svg-line-active {
+            stroke-width: 3;
+            filter: drop-shadow(0 0 4px currentColor);
+        }
+
+        .svg-arrow {
+            fill: var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- ============================================
+         HEADER
+    ============================================ -->
+    <header class="header">
+        <div class="header-brand">
+            <div class="header-icon">⚡</div>
+            <div>
+                <div class="header-title">4-Bit ALU Simulator</div>
+                <div class="header-subtitle">Arithmetic Logic Unit — Interactive Demo</div>
+            </div>
+        </div>
+        <div class="header-controls">
+            <span class="theme-label">Dark</span>
+            <div class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme"></div>
+            <span class="theme-label">Light</span>
+            <button class="reset-btn" onclick="resetAll()">
+                <span>↺</span> <span>Reset</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ============================================
+         MAIN CONTAINER
+    ============================================ -->
+    <div class="container">
+        <div class="main-grid">
+
+            <!-- ============================
+                 INPUT A CARD
+            ============================ -->
+            <div class="card">
+                <div class="card-title">📥 Input A</div>
+
+                <!-- Input mode toggle -->
+                <div class="input-mode-toggle">
+                    <div class="mode-btn active" id="modeToggleA_switch" onclick="setMode('A','switch')">🔘 Toggle Switches</div>
+                    <div class="mode-btn" id="modeToggleA_text" onclick="setMode('A','text')">✏️ Text Input</div>
+                </div>
+
+                <!-- Switch input -->
+                <div id="switchInputA">
+                    <div class="input-label">
+                        <span class="input-label-text">A = <span id="aBinary" class="mono">0000</span></span>
+                        <span class="decimal-badge">Dec: <span id="aDecimal">0</span></span>
+                    </div>
+                    <div class="bit-switches" id="switchesA">
+                        <!-- generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Text input -->
+                <div id="textInputA" style="display:none;">
+                    <div class="input-label">
+                        <span class="input-label-text">A (4-bit binary)</span>
+                        <span class="decimal-badge">Dec: <span id="aDecimalText">0</span></span>
+                    </div>
+                    <input type="text"
+                           class="binary-text-input"
+                           id="inputAText"
+                           maxlength="4"
+                           placeholder="0000"
+                           oninput="handleTextInput('A', this)"
+                    />
+                    <div class="error-msg" id="errorA">⚠ Only 0s and 1s allowed (4 bits max)</div>
+                </div>
+            </div>
+
+            <!-- ============================
+                 INPUT B CARD
+            ============================ -->
+            <div class="card">
+                <div class="card-title">📥 Input B</div>
+
+                <div class="input-mode-toggle">
+                    <div class="mode-btn active" id="modeToggleB_switch" onclick="setMode('B','switch')">🔘 Toggle Switches</div>
+                    <div class="mode-btn" id="modeToggleB_text" onclick="setMode('B','text')">✏️ Text Input</div>
+                </div>
+
+                <div id="switchInputB">
+                    <div class="input-label">
+                        <span class="input-label-text">B = <span id="bBinary" class="mono">0000</span></span>
+                        <span class="decimal-badge">Dec: <span id="bDecimal">0</span></span>
+                    </div>
+                    <div class="bit-switches" id="switchesB">
+                        <!-- generated by JS -->
+                    </div>
+                </div>
+
+                <div id="textInputB" style="display:none;">
+                    <div class="input-label">
+                        <span class="input-label-text">B (4-bit binary)</span>
+                        <span class="decimal-badge">Dec: <span id="bDecimalText">0</span></span>
+                    </div>
+                    <input type="text"
+                           class="binary-text-input"
+                           id="inputBText"
+                           maxlength="4"
+                           placeholder="0000"
+                           oninput="handleTextInput('B', this)"
+                    />
+                    <div class="error-msg" id="errorB">⚠ Only 0s and 1s allowed (4 bits max)</div>
+                </div>
+            </div>
+
+            <!-- ============================
+                 CONTROL SECTION
+            ============================ -->
+            <div class="card">
+                <div class="card-title">🎛️ Operation Control</div>
+
+                <div class="operation-grid">
+                    <button class="op-btn" id="opBtn00" onclick="selectOperation(0)">
+                        <span class="op-code">00</span>
+                        <span class="op-name">➕ Addition</span>
+                        <span class="op-name" style="color:var(--text-muted); font-size:10px;">A + B</span>
+                    </button>
+                    <button class="op-btn" id="opBtn01" onclick="selectOperation(1)">
+                        <span class="op-code">01</span>
+                        <span class="op-name">➖ Subtraction</span>
+                        <span class="op-name" style="color:var(--text-muted); font-size:10px;">A − B (2's comp)</span>
+                    </button>
+                    <button class="op-btn" id="opBtn10" onclick="selectOperation(2)">
+                        <span class="op-code">10</span>
+                        <span class="op-name">🔗 AND</span>
+                        <span class="op-name" style="color:var(--text-muted); font-size:10px;">A AND B</span>
+                    </button>
+                    <button class="op-btn" id="opBtn11" onclick="selectOperation(3)">
+                        <span class="op-code">11</span>
+                        <span class="op-name">🔀 OR</span>
+                        <span class="op-name" style="color:var(--text-muted); font-size:10px;">A OR B</span>
+                    </button>
+                </div>
+
+                <div class="select-lines">
+                    <div class="select-line">
+                        <div class="select-line-label">S1</div>
+                        <div class="select-line-value" id="s1Display">0</div>
+                    </div>
+                    <div class="select-sep">Select Lines</div>
+                    <div class="select-line">
+                        <div class="select-line-label">S0</div>
+                        <div class="select-line-value" id="s0Display">0</div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div style="text-align:center; padding: 8px;">
+                    <span class="tag tag-info" id="currentOpTag">Operation: ADDITION</span>
+                </div>
+            </div>
+
+            <!-- ============================
+                 OUTPUT SECTION
+            ============================ -->
+            <div class="card">
+                <div class="card-title">📤 Output</div>
+
+                <div class="output-display">
+                    <div class="output-binary result-add" id="outputBinary">0000</div>
+                    <div class="output-decimal">Binary result = <span id="outputDecimalSigned">0</span> (signed) / <span id="outputDecimalUnsigned">0</span> (unsigned)</div>
+                </div>
+
+                <div class="carry-display">
+                    <span class="carry-label">Carry / Borrow Out:</span>
+                    <div class="carry-value" id="carryValue">0</div>
+                    <span class="carry-label" id="carryNote" style="font-size:11px; color:var(--text-muted);">No carry</span>
+                </div>
+
+                <div class="io-summary">
+                    <div class="io-item">
+                        <div class="io-item-label">A (dec)</div>
+                        <div class="io-item-val" id="summaryA">0</div>
+                    </div>
+                    <div class="io-item">
+                        <div class="io-item-label">B (dec)</div>
+                        <div class="io-item-val" id="summaryB">0</div>
+                    </div>
+                    <div class="io-item">
+                        <div class="io-item-label">Result (dec)</div>
+                        <div class="io-item-val" id="summaryResult">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================
+                 ALU BLOCK DIAGRAM
+            ============================ -->
+            <div class="card full-width">
+                <div class="card-title">🔌 ALU Block Diagram</div>
+                <div class="alu-diagram">
+                    <svg id="aluSvg" viewBox="0 0 800 360" class="alu-svg" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="arrowBlue" markerWidth="8" markerHeight="8"
+                                    refX="6" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L8,3 z" fill="#00d4ff"/>
+                            </marker>
+                            <marker id="arrowGreen" markerWidth="8" markerHeight="8"
+                                    refX="6" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L8,3 z" fill="#a8ff78"/>
+                            </marker>
+                            <marker id="arrowRed" markerWidth="8" markerHeight="8"
+                                    refX="6" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L8,3 z" fill="#ff6b6b"/>
+                            </marker>
+                            <marker id="arrowOrange" markerWidth="8" markerHeight="8"
+                                    refX="6" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L8,3 z" fill="#ffaa00"/>
+                            </marker>
+                            <marker id="arrowGray" markerWidth="8" markerHeight="8"
+                                    refX="6" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L8,3 z" fill="#4a5568"/>
+                            </marker>
+                        </defs>
+
+                        <!-- Input A Box -->
+                        <rect id="svgBoxA" x="20" y="60" width="100" height="60"
+                              rx="8" class="svg-box" stroke="#00d4ff"/>
+                        <text x="70" y="85" text-anchor="middle" class="svg-text-title" fill="#00d4ff">Input A</text>
+                        <text id="svgTextA" x="70" y="105" text-anchor="middle" class="svg-text" font-family="monospace" font-size="14">0000</text>
+
+                        <!-- Input B Box -->
+                        <rect id="svgBoxB" x="20" y="160" width="100" height="60"
+                              rx="8" class="svg-box" stroke="#00d4ff"/>
+                        <text x="70" y="185" text-anchor="middle" class="svg-text-title" fill="#00d4ff">Input B</text>
+                        <text id="svgTextB" x="70" y="205" text-anchor="middle" class="svg-text" font-family="monospace" font-size="14">0000</text>
+
+                        <!-- Arithmetic Unit -->
+                        <rect id="svgArith" x="200" y="40" width="140" height="120"
+                              rx="10" class="svg-box" stroke="#4a5568"/>
+                        <text x="270" y="68" text-anchor="middle" class="svg-text-title">Arithmetic</text>
+                        <text x="270" y="83" text-anchor="middle" class="svg-text-title">Unit</text>
+                        <text x="270" y="105" text-anchor="middle" class="svg-text">ADD / SUB</text>
+                        <text x="270" y="120" text-anchor="middle" class="svg-text">(2's complement)</text>
+                        <text id="svgArithResult" x="270" y="145" text-anchor="middle" class="svg-text" font-family="monospace">—</text>
+
+                        <!-- Logic Unit -->
+                        <rect id="svgLogic" x="200" y="200" width="140" height="110"
+                              rx="10" class="svg-box" stroke="#4a5568"/>
+                        <text x="270" y="228" text-anchor="middle" class="svg-text-title">Logic Unit</text>
+                        <text x="270" y="250" text-anchor="middle" class="svg-text">AND / OR</text>
+                        <text x="270" y="266" text-anchor="middle" class="svg-text">Bitwise ops</text>
+                        <text id="svgLogicResult" x="270" y="296" text-anchor="middle" class="svg-text" font-family="monospace">—</text>
+
+                        <!-- MUX Box -->
+                        <rect id="svgMux" x="420" y="110" width="100" height="120"
+                              rx="10" class="svg-box" stroke="#7b2fff"/>
+                        <text x="470" y="145" text-anchor="middle" class="svg-text-title" fill="#7b2fff">MUX</text>
+                        <text x="470" y="162" text-anchor="middle" class="svg-text">Selector</text>
+                        <text x="470" y="178" text-anchor="middle" class="svg-text">S1 S0</text>
+                        <text id="svgMuxSel" x="470" y="200" text-anchor="middle" class="svg-text" font-family="monospace" fill="#7b2fff">00</text>
+                        <text id="svgMuxOp" x="470" y="216" text-anchor="middle" class="svg-text" font-size="10">ADD</text>
+
+                        <!-- Output Box -->
+                        <rect id="svgOutput" x="600" y="130" width="120" height="80"
+                              rx="10" class="svg-box" stroke="#00ff88"/>
+                        <text x="660" y="160" text-anchor="middle" class="svg-text-title" fill="#00ff88">OUTPUT</text>
+                        <text id="svgOutBin" x="660" y="180" text-anchor="middle" class="svg-text" font-family="monospace" font-size="15">0000</text>
+                        <text id="svgOutDec" x="660" y="198" text-anchor="middle" class="svg-text">dec: 0</text>
+
+                        <!-- Select Line Box -->
+                        <rect x="380" y="290" width="120" height="50"
+                              rx="8" class="svg-box" stroke="#7b2fff"/>
+                        <text x="440" y="312" text-anchor="middle" class="svg-text" fill="#7b2fff">Select Lines</text>
+                        <text id="svgSelLines" x="440" y="328" text-anchor="middle" class="svg-text" font-family="monospace" font-size="13">S1=0 S0=0</text>
+
+                        <!-- Carry Box -->
+                        <rect x="600" y="240" width="120" height="50"
+                              rx="8" class="svg-box" stroke="#ffaa00"/>
+                        <text x="660" y="262" text-anchor="middle" class="svg-text" fill="#ffaa00">Carry/Borrow</text>
+                        <text id="svgCarry" x="660" y="280" text-anchor="middle" class="svg-text" font-family="monospace" font-size="16">0</text>
+
+                        <!-- ── Lines (wires) ── -->
+                        <!-- A → Arithmetic -->
+                        <line id="wireAAr" x1="120" y1="90" x2="196" y2="90"
+                              class="svg-line" marker-end="url(#arrowGray)"/>
+                        <!-- A → Logic -->
+                        <line id="wireALg" x1="120" y1="90" x2="155" y2="90"
+                              class="svg-line"/>
+                        <line id="wireALg2" x1="155" y1="90" x2="155" y2="255"
+                              class="svg-line"/>
+                        <line id="wireALg3" x1="155" y1="255" x2="196" y2="255"
+                              class="svg-line" marker-end="url(#arrowGray)"/>
+                        <!-- B → Arithmetic -->
+                        <line id="wireBAr" x1="120" y1="190" x2="140" y2="190"
+                              class="svg-line"/>
+                        <line id="wireBAr2" x1="140" y1="190" x2="140" y2="130"
+                              class="svg-line"/>
+                        <line id="wireBAr3" x1="140" y1="130" x2="196" y2="130"
+                              class="svg-line" marker-end="url(#arrowGray)"/>
+                        <!-- B → Logic -->
+                        <line id="wireBLg" x1="120" y1="190" x2="196" y2="275"
+                              class="svg-line" marker-end="url(#arrowGray)"/>
+
+                        <!-- Arithmetic → MUX -->
+                        <line id="wireArMux" x1="340" y1="100" x2="416" y2="145"
+                              class="svg-line" marker-end="url(#arrowGray)"/>
+                        <!-- Logic → MUX -->
+                        <line id="wireLgMux" x1="340" y1="255" x2="416" y2="210"
+                              class="svg-line" marker-end="url(#arrowGray)"/>
+                        <!-- MUX → Output -->
+                        <line id="wireMuxOut" x1="520" y1="170" x2="596" y2="170"
+                              class="svg-line" marker-end="url(#arrowGray)"/>
+                        <!-- Select Lines → MUX -->
+                        <line id="wireSelMux" x1="440" y1="290" x2="470" y2="234"
+                              class="svg-line" stroke="#7b2fff" marker-end="url(#arrowGray)" stroke-dasharray="4,3"/>
+                        <!-- Output → Carry -->
+                        <line id="wireCarry" x1="660" y1="210" x2="660" y2="236"
+                              class="svg-line" marker-end="url(#arrowGray)"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- ============================
+                 STEP-BY-STEP EXPLANATION
+            ============================ -->
+            <div class="card full-width">
+                <div class="card-title">📋 Step-by-Step Calculation</div>
+                <div class="steps-container" id="stepsContainer">
+                    <div class="step-item">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Ready</div>
+                            <div class="step-detail">Select inputs A, B and an operation to see the calculation steps.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- end main-grid -->
+    </div><!-- end container -->
+
+    <!-- Toast notification -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ============================================
+         JAVASCRIPT
+    ============================================ -->
+    <script>
+    // ============================================
+    //   STATE
+    // ============================================
+    const state = {
+        A: [0, 0, 0, 0],      // A3 A2 A1 A0
+        B: [0, 0, 0, 0],      // B3 B2 B1 B0
+        operation: 0,          // 0=ADD, 1=SUB, 2=AND, 3=OR
+        modeA: 'switch',
+        modeB: 'switch',
+        isDark: true
+    };
+
+    // ============================================
+    //   INITIALISATION
+    // ============================================
+    function init() {
+        buildSwitches('A');
+        buildSwitches('B');
+        selectOperation(0);
+        compute();
+    }
+
+    // ============================================
+    //   BUILD BIT TOGGLE SWITCHES
+    // ============================================
+    function buildSwitches(input) {
+        const container = document.getElementById(`switches${input}`);
+        container.innerHTML = '';
+        const labels = ['3', '2', '1', '0'];   // MSB first
+
+        labels.forEach((lbl, idx) => {
+            const group = document.createElement('div');
+            group.className = 'bit-group';
+
+            const bitLabel = document.createElement('div');
+            bitLabel.className = 'bit-label';
+            bitLabel.textContent = `${input}${lbl}`;
+
+            const sw = document.createElement('div');
+            sw.className = 'bit-switch';
+            sw.id = `sw${input}${idx}`;
+            sw.onclick = () => toggleBit(input, idx);
+
+            const valDiv = document.createElement('div');
+            valDiv.className = 'bit-value';
+            valDiv.id = `val${input}${idx}`;
+            valDiv.textContent = '0';
+
+            group.appendChild(bitLabel);
+            group.appendChild(sw);
+            group.appendChild(valDiv);
+            container.appendChild(group);
+        });
+    }
+
+    // ============================================
+    //   TOGGLE A SINGLE BIT
+    // ============================================
+    function toggleBit(input, idx) {
+        state[input][idx] ^= 1;
+        updateSwitchUI(input);
+        compute();
+    }
+
+    function updateSwitchUI(input) {
+        state[input].forEach((bit, idx) => {
+            const sw = document.getElementById(`sw${input}${idx}`);
+            const val = document.getElementById(`val${input}${idx}`);
+            if (bit) {
+                sw.classList.add('active');
+                val.classList.add('active');
+            } else {
+                sw.classList.remove('active');
+                val.classList.remove('active');
+            }
+            val.textContent = bit;
+        });
+
+        const binStr = state[input].join('');
+        const decVal = binaryToDecimal(binStr);
+        if (input === 'A') {
+            document.getElementById('aBinary').textContent = binStr;
+            document.getElementById('aDecimal').textContent = decVal;
+        } else {
+            document.getElementById('bBinary').textContent = binStr;
+            document.getElementById('bDecimal').textContent = decVal;
+        }
+    }
+
+    // ============================================
+    //   TEXT INPUT HANDLER
+    // ============================================
+    function handleTextInput(input, el) {
+        const val = el.value;
+        const errorEl = document.getElementById(`error${input}`);
+
+        // Allow only 0/1
+        if (/[^01]/.test(val)) {
+            el.classList.add('error');
+            errorEl.classList.add('visible');
+            showToast('Only 0s and 1s allowed!');
+            // Strip invalid chars
+            el.value = val.replace(/[^01]/g, '').slice(0, 4);
+            return;
+        } else {
+            el.classList.remove('error');
+            errorEl.classList.remove('visible');
+        }
+
+        // Pad/trim to 4 bits
+        const padded = el.value.padStart(4, '0').slice(-4);
+        state[input] = padded.split('').map(Number);
+
+        const decVal = binaryToDecimal(padded);
+        if (input === 'A') {
+            document.getElementById('aDecimalText').textContent = decVal;
+        } else {
+            document.getElementById('bDecimalText').textContent = decVal;
+        }
+
+        compute();
+    }
+
+    // ============================================
+    //   INPUT MODE TOGGLE (Switch / Text)
+    // ============================================
+    function setMode(input, mode) {
+        state[`mode${input}`] = mode;
+
+        const swBtn = document.getElementById(`modeToggle${input}_switch`);
+        const txBtn = document.getElementById(`modeToggle${input}_text`);
+        const swArea = document.getElementById(`switchInput${input}`);
+        const txArea = document.getElementById(`textInput${input}`);
+
+        if (mode === 'switch') {
+            swBtn.classList.add('active');
+            txBtn.classList.remove('active');
+            swArea.style.display = '';
+            txArea.style.display = 'none';
+            updateSwitchUI(input);
+        } else {
+            swBtn.classList.remove('active');
+            txBtn.classList.add('active');
+            swArea.style.display = 'none';
+            txArea.style.display = '';
+            const el = document.getElementById(`input${input}Text`);
+            el.value = state[input].join('');
+            const decVal = binaryToDecimal(state[input].join(''));
+            document.getElementById(`${input.toLowerCase()}DecimalText`).textContent = decVal;
+        }
+    }
+
+    // ============================================
+    //   SELECT OPERATION
+    // ============================================
+    const opClasses = ['active-add', 'active-sub', 'active-and', 'active-or'];
+    const opNames = ['ADDITION', 'SUBTRACTION', 'AND', 'OR'];
+    const opColors = ['result-add', 'result-sub', 'result-and', 'result-or'];
+
+    function selectOperation(op) {
+        state.operation = op;
+
+        // Update button styles
+        [0, 1, 2, 3].forEach(i => {
+            const btn = document.getElementById(`opBtn${['00','01','10','11'][i]}`);
+            btn.className = 'op-btn';
+            if (i === op) btn.classList.add(opClasses[i]);
+        });
+
+        // Update select lines
+        const s1 = (op >> 1) & 1;
+        const s0 = op & 1;
+        document.getElementById('s1Display').textContent = s1;
+        document.getElementById('s0Display').textContent = s0;
+        document.getElementById('currentOpTag').textContent = `Operation: ${opNames[op]}`;
+
+        compute();
+    }
+
+    // ============================================
+    //   CORE ALU LOGIC
+    // ============================================
+    function compute() {
+        const aStr = state.A.join('');
+        const bStr = state.B.join('');
+        const aVal = parseInt(aStr, 2);   // 0–15
+        const bVal = parseInt(bStr, 2);   // 0–15
+
+        let result4 = 0;
+        let carry = 0;
+        let fullResult = 0;
+        let steps = [];
+
+        switch (state.operation) {
+            // ── ADDITION ──
+            case 0: {
+                fullResult = aVal + bVal;
+                result4 = fullResult & 0xF;
+                carry = (fullResult >> 4) & 1;
+                steps = buildAddSteps(aStr, bStr, aVal, bVal, result4, carry, fullResult);
+                break;
+            }
+            // ── SUBTRACTION (2's complement) ──
+            case 1: {
+                const bInv = (~bVal) & 0xF;              // 1's complement of B
+                const twosCompB = (bInv + 1) & 0x1F;    // 2's complement (5-bit for carry)
+                fullResult = aVal + twosCompB;
+                result4 = fullResult & 0xF;
+                carry = (fullResult >> 4) & 1;           // borrow = NOT carry for subtraction
+                steps = buildSubSteps(aStr, bStr, aVal, bVal, bInv, twosCompB, result4, carry, fullResult);
+                break;
+            }
+            // ── AND ──
+            case 2: {
+                result4 = aVal & bVal;
+                carry = 0;
+                steps = buildBitwiseSteps('AND', aStr, bStr, result4);
+                break;
+            }
+            // ── OR ──
+            case 3: {
+                result4 = aVal | bVal;
+                carry = 0;
+                steps = buildBitwiseSteps('OR', aStr, bStr, result4);
+                break;
+            }
+        }
+
+        const resultBin = toBin4(result4);
+        const resultDecUnsigned = result4;
+        // Signed: treat as 4-bit two's complement
+        const resultDecSigned = result4 >= 8 ? result4 - 16 : result4;
+
+        // ── Update Output UI ──
+        const outBinEl = document.getElementById('outputBinary');
+        outBinEl.textContent = resultBin;
+        outBinEl.className = `output-binary ${opColors[state.operation]}`;
+
+        document.getElementById('outputDecimalSigned').textContent = resultDecSigned;
+        document.getElementById('outputDecimalUnsigned').textContent = resultDecUnsigned;
+        document.getElementById('summaryA').textContent = aVal;
+        document.getElementById('summaryB').textContent = bVal;
+        document.getElementById('summaryResult').textContent = resultDecUnsigned;
+
+        const carryEl = document.getElementById('carryValue');
+        const carryNote = document.getElementById('carryNote');
+        carryEl.textContent = carry;
+        if (carry) {
+            carryEl.classList.add('active');
+            carryNote.textContent = state.operation === 1
+                ? (carry ? 'No borrow (A ≥ B)' : 'Borrow occurred (A < B)')
+                : 'Carry out occurred!';
+        } else {
+            carryEl.classList.remove('active');
+            carryNote.textContent = state.operation === 1 ? 'Borrow occurred (A < B)' : 'No carry';
+        }
+
+        // ── Update Steps ──
+        renderSteps(steps);
+
+        // ── Update SVG Diagram ──
+        updateDiagram(aStr, bStr, resultBin, carry, result4);
+    }
+
+    // ============================================
+    //   BINARY HELPERS
+    // ============================================
+    function toBin4(n) {
+        return ((n & 0xF) >>> 0).toString(2).padStart(4, '0');
+    }
+
+    function binaryToDecimal(bin) {
+        return parseInt(bin, 2);
+    }
+
+    // ============================================
+    //   STEP BUILDERS
+    // ============================================
+    function buildAddSteps(aStr, bStr, aVal, bVal, result4, carry, full) {
+        const steps = [];
+
+        steps.push({
+            title: 'Read Inputs',
+            detail: `A = ${aStr} (decimal ${aVal}), B = ${bStr} (decimal ${bVal})`,
+            code: null
+        });
+
+        steps.push({
+            title: 'Select Operation',
+            detail: 'S1=0, S0=0 → ADDITION selected. Route inputs to Arithmetic Unit.',
+            code: null
+        });
+
+        steps.push({
+            title: 'Binary Addition',
+            detail: 'Add A and B bit by bit with carry propagation.',
+            code: `  ${aStr}\n+ ${bStr}\n──────\n${carry}${toBin4(result4)}`
+        });
+
+        steps.push({
+            title: 'Carry Check',
+            detail: carry
+                ? `Full result = ${full} (${full.toString(2)}) — exceeds 4 bits. Carry out = 1.`
+                : `Full result = ${full} — fits in 4 bits. No carry.`,
+            code: null
+        });
+
+        steps.push({
+            title: 'MUX Routes Arithmetic Result',
+            detail: `Select lines (0,0) route the Arithmetic Unit output through MUX.`,
+            code: `Result = ${toBin4(result4)} (decimal ${result4})`
+        });
+
+        return steps;
+    }
+
+    function buildSubSteps(aStr, bStr, aVal, bVal, bInv, twosComp, result4, carry, full) {
+        const twosComp4 = toBin4(twosComp & 0xF);
+        const steps = [];
+
+        steps.push({
+            title: 'Read Inputs',
+            detail: `A = ${aStr} (decimal ${aVal}), B = ${bStr} (decimal ${bVal})`,
+            code: null
+        });
+
+        steps.push({
+            title: 'Select Operation',
+            detail: 'S1=0, S0=1 → SUBTRACTION selected. Use 2\'s complement method.',
+            code: null
+        });
+
+        steps.push({
+            title: "Step 1: 1's Complement of B",
+            detail: `Invert all bits of B (flip 0→1, 1→0).`,
+            code: `B     = ${bStr}\n~B    = ${toBin4(bInv)}  (1's complement)`
+        });
+
+        steps.push({
+            title: "Step 2: 2's Complement of B",
+            detail: `Add 1 to the 1's complement.`,
+            code: `~B    = ${toBin4(bInv)}\n+ 1\n──────\n2'sB  = ${twosComp4}  (2's complement)`
+        });
+
+        steps.push({
+            title: "Step 3: Add A + 2's Complement of B",
+            detail: `This is equivalent to A − B.`,
+            code: `  ${aStr}  (A)\n+ ${twosComp4}  (2's comp of B)\n──────\n${carry}${toBin4(result4)}`
+        });
+
+        steps.push({
+            title: 'Interpret Result',
+            detail: carry
+                ? `Carry=1 means NO borrow → A ≥ B. Result = ${result4}.`
+                : `Carry=0 means BORROW occurred → A < B. Result is negative in 4-bit representation.`,
+            code: `Result = ${toBin4(result4)} (decimal ${result4})`
+        });
+
+        return steps;
+    }
+
+    function buildBitwiseSteps(op, aStr, bStr, result4) {
+        const s1 = op === 'AND' ? 1 : 1;
+        const s0 = op === 'AND' ? 0 : 1;
+        const steps = [];
+
+        steps.push({
+            title: 'Read Inputs',
+            detail: `A = ${aStr}, B = ${bStr}`,
+            code: null
+        });
+
+        steps.push({
+            title: 'Select Operation',
+            detail: `S1=${s1}, S0=${s0} → ${op} selected. Route inputs to Logic Unit.`,
+            code: null
+        });
+
+        // Build bit-by-bit table
+        let table = `  A   B   A${op === 'AND' ? '·' : '+'}B\n`;
+        for (let i = 0; i < 4; i++) {
+            const a = parseInt(aStr[i]);
+            const b = parseInt(bStr[i]);
+            const r = op === 'AND' ? a & b : a | b;
+            table += `  ${a}   ${b}   ${r}    (bit ${3-i})\n`;
+        }
+
+        steps.push({
+            title: `Bit-by-Bit ${op}`,
+            detail: `Apply ${op} gate to each corresponding bit pair.`,
+            code: table
+        });
+
+        steps.push({
+            title: 'MUX Routes Logic Result',
+            detail: `Select lines route the Logic Unit output through MUX.`,
+            code: `Result = ${toBin4(result4)} (decimal ${result4})`
+        });
+
+        return steps;
+    }
+
+    // ============================================
+    //   RENDER STEPS
+    // ============================================
+    function renderSteps(steps) {
+        const container = document.getElementById('stepsContainer');
+        container.innerHTML = '';
+
+        steps.forEach((step, idx) => {
+            const item = document.createElement('div');
+            item.className = 'step-item';
+            item.style.animationDelay = `${idx * 0.05}s`;
+
+            let html = `
+                <div class="step-number">${idx + 1}</div>
+                <div class="step-content">
+                    <div class="step-title">${step.title}</div>
+                    <div class="step-detail">${step.detail}</div>
+            `;
+            if (step.code) {
+                html += `<pre class="step-code">${step.code}</pre>`;
+            }
+            html += `</div>`;
+            item.innerHTML = html;
+            container.appendChild(item);
+        });
+    }
+
+    // ============================================
+    //   UPDATE SVG DIAGRAM
+    // ============================================
+    function updateDiagram(aStr, bStr, resultBin, carry, result4) {
+        // Update text content
+        document.getElementById('svgTextA').textContent = aStr;
+        document.getElementById('svgTextB').textContent = bStr;
+        document.getElementById('svgOutBin').textContent = resultBin;
+        document.getElementById('svgOutDec').textContent = `dec: ${result4}`;
+        document.getElementById('svgCarry').textContent = carry;
+
+        const op = state.operation;
+        const s1 = (op >> 1) & 1;
+        const s0 = op & 1;
+        document.getElementById('svgMuxSel').textContent = `${s1}${s0}`;
+        document.getElementById('svgMuxOp').textContent = opNames[op];
+        document.getElementById('svgSelLines').textContent = `S1=${s1}  S0=${s0}`;
+
+        // Compute intermediate results for display
+        const aVal = parseInt(aStr, 2);
+        const bVal = parseInt(bStr, 2);
+        const arithResult = op === 0
+            ? toBin4((aVal + bVal) & 0xF)
+            : op === 1
+                ? toBin4((aVal + ((~bVal & 0xF) + 1)) & 0xF)
+                : '——';
+        const logicResult = op === 2
+            ? toBin4(aVal & bVal)
+            : op === 3
+                ? toBin4(aVal | bVal)
+                : '——';
+
+        document.getElementById('svgArithResult').textContent = arithResult;
+        document.getElementById('svgLogicResult').textContent = logicResult;
+
+        // Color active paths
+        const colors = {
+            add: '#00d4ff',
+            sub: '#ff6b6b',
+            and: '#a8ff78',
+            or: '#ffaa00'
+        };
+        const opColorKeys = ['add', 'sub', 'and', 'or'];
+        const activeColor = colors[opColorKeys[op]];
+        const inactiveColor = '#4a5568';
+        const arrowIds = ['arrowBlue', 'arrowRed', 'arrowGreen', 'arrowOrange'];
+
+        // Determine which path is active
+        const isArith = op === 0 || op === 1;
+        const isLogic = op === 2 || op === 3;
+
+        // Wire helpers
+        const setWireColor = (ids, color) => {
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.setAttribute('stroke', color);
+                    el.setAttribute('stroke-width', color === inactiveColor ? '1.5' : '3');
+                    if (color !== inactiveColor) {
+                        el.style.filter = `drop-shadow(0 0 3px ${color})`;
+                    } else {
+                        el.style.filter = '';
+                    }
+                }
+            });
+        };
+
+        // All wires default to inactive
+        setWireColor(['wireAAr','wireALg','wireALg2','wireALg3',
+                      'wireBAr','wireBAr2','wireBAr3','wireBLg',
+                      'wireArMux','wireLgMux','wireMuxOut','wireCarry'], inactiveColor);
+
+        // A input wires (always active)
+        setWireColor(['wireAAr','wireALg','wireALg2','wireALg3'], activeColor);
+        // B input wires
+        setWireColor(['wireBAr','wireBAr2','wireBAr3','wireBLg'], activeColor);
+        // Active unit → MUX
+        if (isArith) {
+            setWireColor(['wireArMux'], activeColor);
+            setWireColor(['wireLgMux'], inactiveColor);
+        } else {
+            setWireColor(['wireLgMux'], activeColor);
+            setWireColor(['wireArMux'], inactiveColor);
+        }
+        setWireColor(['wireMuxOut'], activeColor);
+        if (carry) {
+            setWireColor(['wireCarry'], colors.or /* orange */);
+        }
+
+        // Box highlights
+        const highlightBox = (id, color) => {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute('stroke', color);
+        };
+        highlightBox('svgBoxA', activeColor);
+        highlightBox('svgBoxB', activeColor);
+        highlightBox('svgArith', isArith ? activeColor : inactiveColor);
+        highlightBox('svgLogic', isLogic ? activeColor : inactiveColor);
+        highlightBox('svgMux', '#7b2fff');
+        highlightBox('svgOutput', '#00ff88');
+    }
+
+    // ============================================
+    //   RESET
+    // ============================================
+    function resetAll() {
+        state.A = [0, 0, 0, 0];
+        state.B = [0, 0, 0, 0];
+
+        // Reset switch UIs
+        updateSwitchUI('A');
+        updateSwitchUI('B');
+
+        // Reset text inputs
+        const inpA = document.getElementById('inputAText');
+        const inpB = document.getElementById('inputBText');
+        if (inpA) { inpA.value = ''; inpA.classList.remove('error'); }
+        if (inpB) { inpB.value = ''; inpB.classList.remove('error'); }
+        document.getElementById('errorA').classList.remove('visible');
+        document.getElementById('errorB').classList.remove('visible');
+
+        selectOperation(0);
+        compute();
+        showToast('✓ Reset complete!', '#00ff88');
+    }
+
+    // ============================================
+    //   THEME TOGGLE
+    // ============================================
+    function toggleTheme() {
+        state.isDark = !state.isDark;
+        document.body.classList.toggle('light-mode', !state.isDark);
+        // Re-render diagram colors after theme change
+        compute();
+    }
+
+    // ============================================
+    //   TOAST
+    // ============================================
+    function showToast(msg, color = '#ff4466') {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.style.background = color;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // ============================================
+    //   KICK OFF
+    // ============================================
+    init();
+    </script>
+</body>
+</html>
